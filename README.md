@@ -23,3 +23,7 @@ Since your Vercel account is already connected to GitHub, follow these simple st
    - **Key**: `CEREBRAS_API_KEY`
    - **Value**: `csk-4p8j53vwfmwhckpvdt5xep4h2jx4tt68fjncvj3nrmtkdvvn`
 5. Click **Deploy**. Vercel will build the frontend and serve the secure serverless proxy function under `/api/parse` automatically.
+
+## Repository Link
+This repository is hosted privately at https://github.com/bobtech-IIT/readerocr
+
