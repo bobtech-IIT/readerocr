@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    
+    <title>Reader OCR - CV Intelligence &amp; Analytics Dashboard</title>
+    
+    <!-- Tailwind CSS with Forms and Container Queries -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <!-- Google Poppins Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&amp;display=swap" rel="stylesheet"/>
+    
+    <!-- Google Material Symbols Outlined -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-tint": "#565e74",
+                        "primary-fixed": "#dae2fd",
+                        "on-tertiary-fixed": "#0b1c30",
+                        "on-tertiary-fixed-variant": "#38485d",
+                        "primary-fixed-dim": "#bec6e0",
+                        "outline-variant": "#c6c6cd",
+                        "surface-dim": "#d8dadc",
+                        "primary": "#000000",
+                        "on-surface-variant": "#45464d",
+                        "tertiary-fixed": "#d3e4fe",
+                        "secondary-fixed": "#d8e2ff",
+                        "surface-bright": "#f7f9fb",
+                        "inverse-primary": "#bec6e0",
+                        "error-container": "#ffdad6",
+                        "tertiary": "#000000",
+                        "surface-variant": "#e0e3e5",
+                        "primary-container": "#131b2e",
+                        "tertiary-container": "#0b1c30",
+                        "secondary-fixed-dim": "#adc6ff",
+                        "on-secondary-fixed-variant": "#004395",
+                        "on-tertiary-container": "#75859d",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f2f4f6",
+                        "error": "#ba1a1a",
+                        "background": "#f7f9fb",
+                        "on-primary-fixed": "#131b2e",
+                        "surface-container": "#eceef0",
+                        "secondary-container": "#2170e4",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "on-secondary": "#ffffff",
+                        "secondary": "#006d5b",
+                        "surface": "#f7f9fb",
+                        "on-primary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "surface-container-high": "#e6e8ea",
+                        "on-tertiary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "on-secondary-container": "#fefcff",
+                        "inverse-on-surface": "#eff1f3",
+                        "outline": "#76777d",
+                        "on-surface": "#191c1e",
+                        "on-primary-container": "#7c839b",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-secondary-fixed": "#001a42",
+                        "on-background": "#191c1e",
+                        "tertiary-fixed-dim": "#b7c8e1",
+                        "inverse-surface": "#2d3133"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "base": "8px",
+                        "xl": "64px",
+                        "md": "24px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "gutter": "24px",
+                        "lg": "40px",
+                        "margin-desktop": "48px"
+                    },
+                    "fontFamily": {
+                        "poppins": ["Poppins", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["11px", {"lineHeight": "1.0", "fontWeight": "400"}],
+                        "subheadline": ["18px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                        "body-md": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "1.2", "fontWeight": "700"}],
+                        "headline-xl": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "700"}],
+                        "label-bold": ["12px", {"lineHeight": "1.0", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-background text-on-background selection:bg-secondary/20 selection:text-secondary relative">
+    
+    <!-- Background grid pattern -->
+    <div class="fixed inset-0 -z-10 pointer-events-none" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC-EFR9eUC4Ym12JZ-N_M5dUYxoPLKqMl6hHTOCRiJQfos3TOCP5iC1T0plb6McxPt_L-6QYMQlRGMTMPxcv_VR_Ygd1VLx6TdEodEDxLkej9gwNe-tqBE7Vaj3MZFvM9VEFvNATx6-nY_nzeFmy0-Hr8fP7r8js8jVcQRXk1071VPlMAI758FHe5OlvymnYCJVa9Q4cisY-KUPdBxeqU14bDdS9d-EbPyTQNzDr8L3Y5loTzZjMDdBkyj_SzVxVCMBFi-f8FaR7J8'); background-size: 800px; background-position: top left; background-repeat: repeat; opacity: 0.03;"></div>
+
+    <!-- TopAppBar -->
+    <header class="bg-surface border-b border-outline-variant/20 sticky top-0 z-50 bg-surface/95">
+        <div class="flex justify-between items-center w-full px-margin-desktop py-6 max-w-[1400px] mx-auto">
+            <div class="flex items-center gap-12">
+                <div class="flex flex-col">
+                    <a class="text-2xl font-bold-poppins tracking-tight text-primary leading-none" href="#">Reader OCR</a>
+                    <span class="text-[10px] font-bold text-secondary uppercase tracking-wider mt-0.5">Zero Config. Zero Cost.</span>
+                </div>
+                <nav class="hidden md:flex items-center gap-8">
+                    <a class="text-primary border-b-2 border-primary pb-1 text-sm font-semibold hover:text-secondary transition-colors duration-300" href="#">Dashboard</a>
+                    <a class="text-on-surface-variant text-sm font-medium hover:text-secondary transition-colors duration-300" href="#RecentExtractions">History</a>
+                    <a class="text-secondary font-bold text-sm hover:underline" href="excel_collator.html" target="_blank">Excel Deduplicator</a>
+                </nav>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-orange-50 px-4 py-2 rounded-full border border-orange-200/40 shadow-sm" id="api-status-pill">
+                    <div class="h-2.5 w-2.5 rounded-full bg-orange-600 animate-pulse" id="api-status-dot"></div>
+                    <span class="text-[10px] font-bold text-orange-950 uppercase tracking-widest font-poppins" id="api-status-text">Cerebras gpt-oss-120b</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto px-margin-desktop pb-32 relative">
+        
+        <!-- Hero Section: Drag & Drop -->
+        <section class="mt-16 mb-12 animate-scaleUp">
+            <div class="mb-12">
+                <h1 class="text-[48px] leading-[1.1] font-bold-poppins text-primary mb-4">CV Intelligence &amp; Analytics</h1>
+                <p class="text-body-lg text-on-surface-variant max-w-2xl">Upload up to 10 CVs per batch to extract candidates, prioritize top fit scores, and download C-Suite visual PDF reports.</p>
+            </div>
+            
+            <!-- Recruitment Campaign Panel -->
+            <div class="bg-white border border-outline-variant/15 p-6 rounded-3xl shadow-sm mb-8 animate-scaleUp text-left">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-outline-variant/10 pb-4 mb-4">
+                    <div>
+                        <h3 class="font-bold-poppins text-sm text-primary uppercase tracking-wide flex items-center gap-2">
+                            <span class="material-symbols-outlined text-secondary">campaign</span>
+                            Recruitment Campaign Configuration
+                        </h3>
+                        <p class="text-xs text-on-surface-variant mt-0.5">Select a target job position and location before processing CVs, or upload a custom Excel master list</p>
+                    </div>
+                    <div>
+                        <button type="button" onclick="document.getElementById('masterFileInput').click()" class="text-xs font-bold uppercase tracking-widest text-secondary hover:underline flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary/5 hover:bg-secondary/10 transition-all shadow-sm">
+                            <span class="material-symbols-outlined text-[16px]">upload_file</span>
+                            Load Positions Sheet
+                        </button>
+                        <input type="file" id="masterFileInput" accept=".xlsx" class="hidden" onchange="handleMasterPositionUpload(this.files)">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label for="campaign-position-select" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">Target Position Title</label>
+                        <select id="campaign-position-select" onchange="handlePositionSelectionChange()" class="w-full bg-slate-50 border border-outline-variant/35 px-4 py-3 rounded-xl focus:outline-none focus:border-secondary transition-colors font-bold text-xs text-slate-800">
+                            <!-- Loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="campaign-location-select" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">Target Location</label>
+                        <select id="campaign-location-select" class="w-full bg-slate-50 border border-outline-variant/35 px-4 py-3 rounded-xl focus:outline-none focus:border-secondary transition-colors font-bold text-xs text-slate-800">
+                            <!-- Loaded dynamically -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="group relative flex flex-col items-center justify-center py-16 px-8 border-[1px] border-dashed border-outline-variant rounded-xl transition-all duration-500 cursor-pointer" id="dropZone">
+                <div class="mb-6 w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-secondary transition-transform group-hover:scale-110">
+                    <span class="material-symbols-outlined text-[32px]">upload_file</span>
+                </div>
+                <h3 class="text-xl font-bold-poppins text-primary mb-2">Drag &amp; drop CVs here</h3>
+                <p class="text-sm text-on-surface-variant mb-8">Support for PDF and DOCX (Max 10 files per batch)</p>
+                
+                <div class="flex flex-col sm:flex-row gap-4 z-10">
+                    <button type="button" onclick="document.getElementById('fileInput').click()" class="w-56 bg-primary text-on-primary py-4 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-secondary transition-colors active:scale-95 duration-200 shadow-md flex items-center justify-center">Browse Files</button>
+                    <button type="button" id="btn-extract" onclick="startBatchProcessing()" class="w-56 bg-secondary text-on-secondary py-4 rounded-full text-xs font-bold uppercase tracking-widest hover:opacity-90 hover:shadow-lg transition-all active:scale-95 duration-200 shadow-md flex items-center justify-center">Extract Data</button>
+                </div>
+                <input class="absolute inset-0 opacity-0 cursor-pointer" id="fileInput" multiple="" type="file"/>
+
+                <!-- Dynamic Processing Queue list -->
+                <div id="queue-container" class="w-full max-w-2xl mt-12 bg-surface-container-low border border-outline-variant/10 rounded-xl p-5 space-y-3 hidden">
+                    <div class="flex justify-between items-center border-b border-outline-variant/20 pb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider font-poppins">Batch Queue Status</span>
+                        <div id="rate-limit-badge" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold animate-pulse">
+                            <span class="material-symbols-outlined text-[12px]">schedule</span>
+                            <span id="rate-limit-timer-text">Waiting (4.5s)...</span>
+                        </div>
+                    </div>
+                    
+                    <div id="queue-list" class="space-y-2 max-h-[220px] overflow-y-auto pr-1 no-scrollbar">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HR Operations & Call Shortlist Analytics Dashboard -->
+        <section id="analytics-section" class="mt-24 mb-16 animate-scaleUp">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-8 border-b border-outline-variant/10 pb-4 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold-poppins text-primary">HR Operations &amp; Shortlisting Reports</h2>
+                    <p class="text-xs text-on-surface-variant font-medium">Interactive pivots, candidate fit ratios, and cumulative hours saved</p>
+                </div>
+                <button id="btn-export-pdf" onclick="downloadCSuitePDFReport()" class="bg-secondary text-on-secondary px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest hover:opacity-90 hover:shadow-lg transition-all active:scale-95 duration-200 shadow-md flex items-center gap-2 font-bold-poppins">
+                    <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+                    Download C-Suite Report
+                </button>
+            </div>
+
+            <!-- PREMIUM SPLIT PANEL: Chart LEFT + KPI Cards RIGHT -->
+            <div class="flex flex-col lg:flex-row gap-6 mb-12" id="pdf-report-canvas-container">
+
+                <!-- LEFT: Vertical Experience Bar Chart (60%) -->
+                <div class="flex-1 rounded-3xl p-7" style="background:#fff; box-shadow: 0 2px 0 rgba(255,255,255,0.9) inset, 0 1px 0 rgba(0,0,0,0.03) inset, 0 12px 40px rgba(0,0,0,0.07), 0 2px 8px rgba(0,0,0,0.04); border:1px solid rgba(230,232,234,0.8);">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 font-poppins">Candidate Experience Cohorts (Pipeline Matrix)</h3>
+                        <span class="text-[9px] font-bold text-secondary bg-secondary/8 px-2.5 py-1 rounded-full uppercase tracking-widest border border-secondary/20">Live Data</span>
+                    </div>
+                    <!-- Color Legend -->
+                    <div class="flex flex-wrap gap-x-5 gap-y-1.5 mb-5">
+                        <span class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><span class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:rgba(0,109,91,0.85)"></span>Entry (0–2y)</span>
+                        <span class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><span class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:rgba(33,112,228,0.85)"></span>Junior (2–5y)</span>
+                        <span class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><span class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:rgba(245,158,11,0.85)"></span>Mid (5–8y)</span>
+                        <span class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><span class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:rgba(168,85,247,0.85)"></span>Senior (8–12y)</span>
+                        <span class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500"><span class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:rgba(236,72,153,0.85)"></span>Director (12y+)</span>
+                    </div>
+                    <div class="h-[260px] w-full relative">
+                        <canvas id="experienceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- RIGHT: KPI Cards 2×2 grid (40%) -->
+                <div class="lg:w-[330px] grid grid-cols-2 gap-4 content-start">
+                    <div class="rounded-2xl p-5 flex flex-col gap-3" style="background:#fff; box-shadow: 0 2px 0 rgba(255,255,255,0.9) inset, 0 8px 28px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04); border:1px solid rgba(230,232,234,0.7);">
+                        <span class="material-symbols-outlined text-secondary text-[24px] p-3 bg-secondary/10 rounded-xl w-fit" style="font-variation-settings:'FILL' 1;">schedule</span>
+                        <div>
+                            <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins leading-tight">HR Time Saved</h4>
+                            <p class="text-xl font-bold-poppins text-primary mt-1.5" id="kpi-time-saved">0h 0m</p>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl p-5 flex flex-col gap-3" style="background:#fff; box-shadow: 0 2px 0 rgba(255,255,255,0.9) inset, 0 8px 28px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04); border:1px solid rgba(230,232,234,0.7);">
+                        <span class="material-symbols-outlined text-sky-500 text-[24px] p-3 bg-sky-50 rounded-xl w-fit" style="font-variation-settings:'FILL' 1;">diversity_3</span>
+                        <div>
+                            <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins leading-tight">Total Pipeline</h4>
+                            <p class="text-xl font-bold-poppins text-primary mt-1.5" id="kpi-pipeline">0 Candidates</p>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl p-5 flex flex-col gap-3" style="background:#fff; box-shadow: 0 2px 0 rgba(255,255,255,0.9) inset, 0 8px 28px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04); border:1px solid rgba(230,232,234,0.7);">
+                        <span class="material-symbols-outlined text-amber-500 text-[24px] p-3 bg-amber-50 rounded-xl w-fit" style="font-variation-settings:'FILL' 1;">insights</span>
+                        <div>
+                            <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins leading-tight">Average Fit Ratio</h4>
+                            <p class="text-xl font-bold-poppins text-primary mt-1.5" id="kpi-avg-score">0%</p>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl p-5 flex flex-col gap-3" style="background:#fff; box-shadow: 0 2px 0 rgba(255,255,255,0.9) inset, 0 8px 28px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04); border:1px solid rgba(230,232,234,0.7);">
+                        <span class="material-symbols-outlined text-green-600 text-[24px] p-3 bg-green-50 rounded-xl w-fit" style="font-variation-settings:'FILL' 1;">contact_phone</span>
+                        <div>
+                            <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins leading-tight">High Fit Priority</h4>
+                            <p class="text-xl font-bold-poppins text-primary mt-1.5" id="kpi-shortlist">0 Call-Ready</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call List priority sheet widget -->
+            <div class="bg-surface-container border border-outline-variant/10 rounded-3xl p-6 shadow-sm">
+                <div class="flex justify-between items-center border-b border-outline-variant/10 pb-4 mb-6">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-widest font-poppins">Intelligence Matching</span>
+                    <span class="text-[10px] bg-secondary/10 text-secondary px-3 py-1 rounded-full font-bold uppercase tracking-widest font-poppins">Top Fit Ranking</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="top-shortlist-cards">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Preview Section: Recent Extractions -->
+        <section class="mt-16" id="RecentExtractions">
+            <div class="flex justify-between items-end mb-8">
+                <h2 class="text-3xl font-bold-poppins text-primary">Recent Extractions</h2>
+                <div class="flex items-center gap-6">
+                    <button onclick="clearHistory()" class="text-xs font-bold uppercase tracking-widest text-on-surface-variant/60 hover:text-error transition-all">Delete History</button>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto custom-scrollbar pb-4 border border-outline-variant/20 rounded-xl" style="scrollbar-width: thin; -ms-overflow-style: auto; display: block; width: 100%;">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-surface-container-low">
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant first:rounded-l-lg" style="min-width: 180px;">Candidate Name</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Mobile No.</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Email ID</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Experience</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Qualification</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Specialisation</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Certification</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Current Company</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Current Designation</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Achievement</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Languages Known</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Skills</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Date of Birth</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Linkedin Profile URL</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Address</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Location</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Marital Status</th>
+                            <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant last:rounded-r-lg" style="min-width: 180px;">Position Title</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spreadsheet-table-body" class="divide-y-[0.5px] divide-outline-variant/30">
+                        <!-- Loaded dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="flex justify-between items-center text-xs font-semibold text-slate-400 mt-4 px-2">
+                <span id="spreadsheet-row-counter">Rows: 0 | Columns: 18</span>
+                <span>Double-click any cell to manually edit values</span>
+            </div>
+        </section>
+
+        <!-- Bottom Actions Section -->
+        <section class="mt-16 flex flex-col items-center justify-center border-t border-outline-variant/10 pt-12 gap-6 animate-scaleUp">
+            <button onclick="clearBatch()" class="w-64 h-14 border-2 border-secondary text-secondary rounded-full text-xs font-bold uppercase tracking-widest hover:bg-secondary/5 transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 group font-bold-poppins">
+                <span class="material-symbols-outlined text-[18px] group-hover:rotate-180 transition-transform duration-500">refresh</span>
+                Reset All Fields
+            </button>
+            <button id="btn-export-excel" onclick="exportToExcel()" class="w-64 h-14 bg-secondary text-on-secondary rounded-full text-xs font-bold uppercase tracking-widest hover:shadow-lg transition-all duration-300 active:scale-95 flex items-center justify-center gap-2 group font-bold-poppins">
+                <span class="material-symbols-outlined text-[18px]" style='font-variation-settings: "FILL" 1;'>download</span>
+                Download Mapping
+            </button>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-surface border-t border-outline-variant/10 py-12 mt-12 bg-surface/95">
+        <div class="flex flex-col md:flex-row justify-between items-center w-full px-margin-desktop max-w-[1400px] mx-auto gap-8">
+            <div class="flex flex-wrap gap-x-8 gap-y-4">
+                <a class="text-xs font-bold uppercase tracking-widest text-on-surface-variant/60 hover:text-primary transition-all" href="#">Legal</a>
+                <a class="text-xs font-bold uppercase tracking-widest text-on-surface-variant/60 hover:text-primary transition-all" href="#">Privacy</a>
+            </div>
+            <div class="flex flex-col items-center md:items-end gap-2">
+                <span class="text-sm text-on-surface-variant/60 flex items-center gap-1">
+                    <b>© 2026 Reader OCR. CV Intelligence &amp; Analytics Division.</b>
+                    <span class="text-[10px] uppercase font-bold text-orange-600 bg-orange-50 border border-orange-200/50 px-2 py-0.5 rounded ml-2 flex items-center gap-1 shadow-sm">
+                        <span class="h-1.5 w-1.5 rounded-full bg-orange-600 animate-pulse"></span>
+                        Powered by Cerebras
+                    </span>
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JS CDN Libraries -->
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (typeof pdfjsLib !== 'undefined') {
+            try {
+                const workerUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const blobCode = 'importScripts("' + workerUrl + '");';
+                const blob = new Blob([blobCode], { type: 'application/javascript' });
+                pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+            } catch (e) {
+                console.warn("Cross-origin worker failed, using fallback:", e);
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+        } else {
+            console.error("PDF.js library failed to load from CDN. Please check your internet connection.");
+        }
+    </script>
+    <!-- Mammoth.js (Word documents text extractor) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- SheetJS (Excel Generator) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- jsPDF & html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- App Logic Javascript -->
+    <script src="app.js"></script>
+</body>
+</html>
