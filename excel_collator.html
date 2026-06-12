@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    
+    <title>Reader OCR - Standalone HR Power BI Deduplicator &amp; Scenario Collator</title>
+    
+    <!-- Tailwind CSS with Forms and Container Queries -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <!-- Google Poppins Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&amp;display=swap" rel="stylesheet"/>
+    
+    <!-- Google Material Symbols Outlined -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary": "#000000",
+                        "secondary": "#006d5b",
+                        "background": "#f7f9fb",
+                        "on-background": "#191c1e",
+                        "surface": "#f7f9fb",
+                        "on-surface-variant": "#45464d",
+                        "surface-container": "#eceef0",
+                        "surface-container-low": "#f2f4f6",
+                        "outline-variant": "#c6c6cd",
+                        "error": "#ba1a1a"
+                    },
+                    "fontFamily": {
+                        "poppins": ["Poppins", "sans-serif"]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .font-bold-poppins { font-weight: 700 !important; }
+        .drag-zone-active {
+            border-style: solid !important;
+            background-color: rgba(0, 109, 91, 0.05) !important;
+            border-color: #006d5b !important;
+        }
+        .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #c6c6cd; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #76777d; }
+        .editable-cell { cursor: pointer; transition: all 0.15s ease; }
+        .editable-cell:hover { background-color: rgba(0, 109, 91, 0.05); outline: 2px solid #006d5b; }
+        
+        /* Premium Visual row-flash animation */
+        @keyframes row-flash-glow {
+            0% { background-color: rgba(0, 109, 91, 0.25); box-shadow: inset 0 0 10px rgba(0, 109, 91, 0.15); }
+            100% { background-color: transparent; box-shadow: none; }
+        }
+        .row-flash {
+            animation: row-flash-glow 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background selection:bg-secondary/20 relative">
+    
+    <!-- Background grid -->
+    <div class="fixed inset-0 -z-10 pointer-events-none" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC-EFR9eUC4Ym12JZ-N_M5dUYxoPLKqMl6hHTOCRiJQfos3TOCP5iC1T0plb6McxPt_L-6QYMQlRGMTMPxcv_VR_Ygd1VLx6TdEodEDxLkej9gwNe-tqBE7Vaj3MZFvM9VEFvNATx6-nY_nzeFmy0-Hr8fP7r8js8jVcQRXk1071VPlMAI758FHe5OlvymnYCJVa9Q4cisY-KUPdBxeqU14bDdS9d-EbPyTQNzDr8L3Y5loTzZjMDdBkyj_SzVxVCMBFi-f8FaR7J8'); background-size: 800px; background-position: top left; background-repeat: repeat; opacity: 0.03;"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-outline-variant/20 sticky top-0 z-50 bg-white/95 backdrop-blur-sm">
+        <div class="flex justify-between items-center w-full px-12 py-6 max-w-[1400px] mx-auto">
+            <div class="flex items-center gap-12">
+                <a class="text-2xl font-bold-poppins tracking-tight text-secondary" href="#">Sorigin Power BI Collator</a>
+                <span class="text-[10px] bg-secondary/10 text-secondary px-3 py-1 rounded-full font-bold uppercase tracking-widest font-poppins">Standalone Deduplicator</span>
+            </div>
+            <a href="index.html" class="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-secondary flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                Back to Dashboard
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto px-12 pb-32 pt-12 relative space-y-12">
+        
+        <!-- Hero intro description -->
+        <section class="animate-scaleUp">
+            <h1 class="text-[40px] leading-[1.1] font-bold-poppins text-primary mb-3">Multi-Excel Deduplication &amp; Scenario Collator</h1>
+            <p class="text-sm text-on-surface-variant max-w-3xl">HR can drag and drop multiple Excel spreadsheets here (generated across different batches). Sorigin's standalone Power BI engine will automatically merge all rows, case-insensitively filter duplicate entries, and let HR sort by operational corporate scenarios.</p>
+        </section>
+
+        <!-- Drag & Drop Uploader Area -->
+        <section class="animate-scaleUp">
+            <div class="group relative flex flex-col items-center justify-center py-12 px-6 border-[1px] border-dashed border-outline-variant rounded-3xl transition-all duration-500 cursor-pointer bg-white" id="dropZone">
+                <div class="mb-4 w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-secondary transition-transform group-hover:scale-110">
+                    <span class="material-symbols-outlined text-[28px]">library_books</span>
+                </div>
+                <h3 class="text-lg font-bold-poppins text-primary mb-1">Drag &amp; drop multiple spreadsheets here</h3>
+                <p class="text-xs text-on-surface-variant mb-6">Drop today's compiled batch Excel files (.xlsx)</p>
+                
+                <button type="button" onclick="document.getElementById('fileInput').click()" class="w-52 bg-secondary text-on-secondary py-3.5 rounded-full text-xs font-bold uppercase tracking-widest hover:shadow-lg transition-all active:scale-95 duration-200 shadow-md flex items-center justify-center">Select Excel Files</button>
+                <input class="absolute inset-0 opacity-0 cursor-pointer" id="fileInput" multiple type="file" accept=".xlsx"/>
+            </div>
+        </section>
+
+        <!-- Consolidated Analytics Dashboard & Scenario filters (Visible only after data parsed) -->
+        <section id="results-section" class="space-y-10 hidden animate-scaleUp">
+            
+            <!-- Dynamic Dashboard KPI widgets -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                <div class="bg-white border border-outline-variant/10 p-5 rounded-2xl flex items-center gap-4 shadow-sm">
+                    <span class="material-symbols-outlined text-secondary text-[28px] p-3.5 bg-secondary/10 rounded-full shrink-0">table_rows</span>
+                    <div>
+                        <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins">Total Raw Rows</h4>
+                        <p class="text-2xl font-bold-poppins text-primary mt-1" id="kpi-raw-rows">0</p>
+                    </div>
+                </div>
+                <div class="bg-white border border-outline-variant/10 p-5 rounded-2xl flex items-center gap-4 shadow-sm">
+                    <span class="material-symbols-outlined text-blue-500 text-[28px] p-3.5 bg-blue-50 rounded-full shrink-0">assignment_turned_in</span>
+                    <div>
+                        <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins">Unique Candidates</h4>
+                        <p class="text-2xl font-bold-poppins text-primary mt-1" id="kpi-unique-candidates">0</p>
+                    </div>
+                </div>
+                <div class="bg-white border border-outline-variant/10 p-5 rounded-2xl flex items-center gap-4 shadow-sm">
+                    <span class="material-symbols-outlined text-red-500 text-[28px] p-3.5 bg-red-50 rounded-full shrink-0">delete_sweep</span>
+                    <div>
+                        <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins">Duplicates Removed</h4>
+                        <p class="text-2xl font-bold-poppins text-primary mt-1" id="kpi-duplicates-removed">0</p>
+                    </div>
+                </div>
+                <div class="bg-white border border-outline-variant/10 p-5 rounded-2xl flex items-center gap-4 shadow-sm">
+                    <span class="material-symbols-outlined text-amber-500 text-[28px] p-3.5 bg-amber-50 rounded-full shrink-0">analytics</span>
+                    <div>
+                        <h4 class="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-poppins">Currently Filtered</h4>
+                        <p class="text-2xl font-bold-poppins text-primary mt-1" id="kpi-filtered-rows">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HR Dynamic Filters Panel -->
+            <div class="bg-white border border-outline-variant/15 p-6 rounded-3xl shadow-sm space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-outline-variant/10 pb-4">
+                    <div>
+                        <h3 class="font-bold-poppins text-sm text-primary uppercase tracking-wide">💡 Sorigin Dynamic HR Pipeline Filters</h3>
+                        <p class="text-xs text-on-surface-variant mt-0.5">Filter by column fields (e.g. Skills, Location) with 1-2 word headers and multiple choices</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-bold text-slate-400">Add Column Filter:</span>
+                        <select id="filter-column-selector" onchange="addNewFilterColumn(this.value); this.value='';" class="bg-slate-50 border border-outline-variant/30 px-4 py-2.5 rounded-full text-xs font-bold text-slate-700 focus:outline-none focus:border-secondary transition-all">
+                            <option value="">-- Choose Field --</option>
+                            <option value="skills">Skills</option>
+                            <option value="location">Location</option>
+                            <option value="qualification">Qualification</option>
+                            <option value="specialisation">Specialisation</option>
+                            <option value="certification">Certification</option>
+                            <option value="currentDesignation">Designation</option>
+                            <option value="currentCompany">Current Company</option>
+                            <option value="experience">Experience</option>
+                            <option value="languagesKnown">Languages</option>
+                            <option value="maritalStatus">Marital Status</option>
+                            <option value="positionTitle">Position Title</option>
+                        </select>
+                        <button onclick="clearAllFilters()" class="text-xs font-bold uppercase tracking-widest text-on-surface-variant/60 hover:text-error transition-all px-4 py-2.5 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200">
+                            Clear All Filters
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Dynamic Filters Grid -->
+                <div id="active-filters-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 empty:hidden">
+                    <!-- Added dynamically -->
+                </div>
+
+                <!-- Custom text search and download row -->
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-t border-outline-variant/10 pt-6">
+                    <div class="relative w-full sm:w-80">
+                        <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3.5 top-3">search</span>
+                        <input type="text" id="search-input" onkeyup="applyDynamicFilters()" placeholder="Search candidates, skills, location..." class="w-full pl-10 pr-4 py-2.5 rounded-full border border-outline-variant/30 focus:outline-none focus:border-secondary text-xs font-medium bg-slate-50">
+                    </div>
+                    
+                    <button id="btn-export-consolidated" onclick="exportMergedToExcel()" class="bg-secondary text-on-secondary px-6 py-3.5 rounded-full text-xs font-bold uppercase tracking-widest hover:opacity-90 hover:shadow-lg transition-all active:scale-95 duration-200 shadow-md flex items-center gap-2 font-bold-poppins w-full sm:w-auto justify-center">
+                        <span class="material-symbols-outlined text-[18px]">download_for_offline</span>
+                        Download Consolidated Sheet
+                    </button>
+                </div>
+            </div>
+
+            <!-- Spreadsheet Grid preview -->
+            <div class="space-y-4">
+                <h3 class="text-xl font-bold-poppins text-primary">Consolidated Pipeline Registry Preview</h3>
+                <div class="overflow-x-auto custom-scrollbar pb-4 border border-outline-variant/20 rounded-2xl" style="display: block; width: 100%;">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-surface-container-low">
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant first:rounded-l-lg" style="min-width: 180px;">Candidate Name</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Mobile No.</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Email ID</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Experience</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Qualification</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Specialisation</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Certification</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Current Company</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Current Designation</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Achievement</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Languages Known</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Skills</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Date of Birth</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Linkedin Profile URL</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Address</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Location</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant" style="min-width: 180px;">Marital Status</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-on-surface-variant last:rounded-r-lg" style="min-width: 180px;">Position Title</th>
+                            </tr>
+                        </thead>
+                        <tbody id="consolidated-table-body" class="divide-y-[0.5px] divide-outline-variant/30 bg-white">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-outline-variant/10 py-12">
+        <div class="flex flex-col md:flex-row justify-between items-center w-full px-12 max-w-[1400px] mx-auto gap-8">
+            <span class="text-xs text-on-surface-variant/60"><b>© 2026 Sorigin Power BI excel_collator.html Companion tool.</b></span>
+        </div>
+    </footer>
+
+    <!-- SheetJS CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // Consolidated candidates pool
+        let rawRecords = [];      // Unfiltered merged rows
+        let uniqueRecords = [];   // Merged, validated and deduplicated rows
+        let filteredRecords = []; // Currently filtered active rows
+        let activeFilters = {};   // Active dynamic filters: { skills: ['Python'], location: ['London'] }
+        let uniqueValuesPerField = {}; // Unique values per column
+
+        const LOCKED_EXCEL_KEYS = [
+            'candidateName', 'mobileNo', 'emailId', 'experience', 'qualification',
+            'specialisation', 'certification', 'currentCompany', 'currentDesignation',
+            'achievement', 'languagesKnown', 'skills', 'dateOfBirth',
+            'linkedinProfileUrl', 'address', 'location', 'maritalStatus', 'positionTitle'
+        ];
+
+        const FRIENDLY_HEADERS = {
+            candidateName: 'Candidate Name',
+            mobileNo: 'Mobile No.',
+            emailId: 'Email ID',
+            experience: 'Experience',
+            qualification: 'Qualification',
+            specialisation: 'Specialisation',
+            certification: 'Certification',
+            currentCompany: 'Current Company',
+            currentDesignation: 'Designation',
+            achievement: 'Achievement',
+            languagesKnown: 'Languages',
+            skills: 'Skills',
+            dateOfBirth: 'Date of Birth',
+            linkedinProfileUrl: 'LinkedIn URL',
+            address: 'Address',
+            location: 'Location',
+            maritalStatus: 'Marital Status',
+            positionTitle: 'Position Title'
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+        });
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('drag-zone-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('drag-zone-active');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                handleUploadedExcels(e.dataTransfer.files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleUploadedExcels(e.target.files);
+            });
+        }
+
+        function handleUploadedExcels(fileList) {
+            const excelFiles = Array.from(fileList).filter(file => {
+                return file.name.endsWith('.xlsx');
+            });
+
+            if (excelFiles.length === 0) {
+                alert("Please drop valid Excel spreadsheet files (.xlsx) only.");
+                return;
+            }
+
+            let loadedCount = 0;
+            excelFiles.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    
+                    // Parse rows to JSON arrays
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    if (rows.length > 1) {
+                        const headers = rows[0].map(h => String(h).trim().toLowerCase().replace(/\s/g, ''));
+                        
+                        // Extract records starting from row 1 (skipping headers row 0)
+                        for (let i = 1; i < rows.length; i++) {
+                            const rData = rows[i];
+                            let recordObj = {};
+                            
+                            LOCKED_EXCEL_KEYS.forEach(key => {
+                                let targetIdx = headers.indexOf(key.toLowerCase());
+                                if (targetIdx === -1 && key === 'emailId') targetIdx = headers.indexOf('emailid');
+                                if (targetIdx === -1 && key === 'mobileNo') targetIdx = headers.indexOf('mobileno');
+                                if (targetIdx === -1 && key === 'linkedinProfileUrl') targetIdx = headers.indexOf('linkedinprofileurl');
+                                if (targetIdx === -1 && key === 'positionTitle') targetIdx = headers.indexOf('positiontitle');
+                                
+                                if (targetIdx !== -1 && rData[targetIdx] !== undefined && rData[targetIdx] !== null) {
+                                    recordObj[key] = String(rData[targetIdx]).trim();
+                                } else {
+                                    recordObj[key] = 'missing value';
+                                }
+                            });
+                            
+                            rawRecords.push(recordObj);
+                        }
+                    }
+                    
+                    loadedCount++;
+                    if (loadedCount === excelFiles.length) {
+                        deduplicateAndRender();
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function deduplicateAndRender() {
+            if (rawRecords.length === 0) return;
+
+            uniqueRecords = [];
+            let duplicatesCount = 0;
+
+            rawRecords.forEach(record => {
+                const email = String(record.emailId).toLowerCase().trim();
+                const mobile = String(record.mobileNo).toLowerCase().trim();
+                const name = String(record.candidateName).toLowerCase().trim();
+
+                // Deduplicate matching Email or Mobile (ignores mock defaults 'missing value')
+                const isDuplicate = uniqueRecords.some(r => {
+                    const rEmail = String(r.emailId).toLowerCase().trim();
+                    const rMobile = String(r.mobileNo).toLowerCase().trim();
+                    const rName = String(r.candidateName).toLowerCase().trim();
+
+                    const matchEmail = email !== 'missing value' && email === rEmail;
+                    const matchMobile = mobile !== 'missing value' && mobile === rMobile;
+                    const matchName = name !== 'missing value' && name === rName;
+
+                    return matchEmail || matchMobile || (matchName && (email === rEmail || mobile === rMobile));
+                });
+
+                if (isDuplicate) {
+                    duplicatesCount++;
+                } else {
+                    uniqueRecords.push(record);
+                }
+            });
+
+            // Display results UI block
+            document.getElementById('results-section').classList.remove('hidden');
+            
+            // Update Metric Cards
+            document.getElementById('kpi-raw-rows').textContent = rawRecords.length;
+            document.getElementById('kpi-unique-candidates').textContent = uniqueRecords.length;
+            document.getElementById('kpi-duplicates-removed').textContent = duplicatesCount;
+
+            // Compile dynamic unique values per Excel column
+            compileUniqueValues();
+            
+            // Reset active filters on a new file upload drop
+            activeFilters = {};
+            renderFiltersPanel();
+            applyDynamicFilters();
+        }
+
+        function compileUniqueValues() {
+            uniqueValuesPerField = {};
+            LOCKED_EXCEL_KEYS.forEach(key => {
+                uniqueValuesPerField[key] = new Set();
+            });
+
+            uniqueRecords.forEach(record => {
+                LOCKED_EXCEL_KEYS.forEach(key => {
+                    let val = record[key];
+                    if (val && val !== 'missing value') {
+                        if (['skills', 'certification', 'languagesKnown'].includes(key)) {
+                            val.split(',').forEach(item => {
+                                let trimmed = item.trim();
+                                if (trimmed && trimmed.toLowerCase() !== 'missing value') {
+                                    uniqueValuesPerField[key].add(trimmed);
+                                }
+                            });
+                        } else {
+                            uniqueValuesPerField[key].add(val.trim());
+                        }
+                    }
+                });
+            });
+
+            // Convert sets to sorted arrays
+            LOCKED_EXCEL_KEYS.forEach(key => {
+                uniqueValuesPerField[key] = Array.from(uniqueValuesPerField[key]).sort((a, b) => {
+                    // Try numeric sort for experience numbers
+                    let numA = parseFloat(a.replace(/[^0-9.]/g, ''));
+                    let numB = parseFloat(b.replace(/[^0-9.]/g, ''));
+                    if (!isNaN(numA) && !isNaN(numB)) {
+                        return numA - numB;
+                    }
+                    return a.localeCompare(b);
+                });
+            });
+        }
+
+        function addNewFilterColumn(key) {
+            if (!key) return;
+            if (activeFilters[key]) {
+                alert(`Filter for "${FRIENDLY_HEADERS[key]}" is already active!`);
+                return;
+            }
+
+            activeFilters[key] = [];
+            renderFiltersPanel();
+            applyDynamicFilters();
+        }
+
+        function removeFilterColumn(key) {
+            delete activeFilters[key];
+            renderFiltersPanel();
+            applyDynamicFilters();
+        }
+
+        function clearAllFilters() {
+            activeFilters = {};
+            renderFiltersPanel();
+            applyDynamicFilters();
+        }
+
+        function renderFiltersPanel() {
+            const grid = document.getElementById('active-filters-grid');
+            grid.innerHTML = '';
+
+            Object.keys(activeFilters).forEach(key => {
+                const friendlyName = FRIENDLY_HEADERS[key];
+                const uniqueVals = uniqueValuesPerField[key] || [];
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-outline-variant/35 rounded-2xl p-4 space-y-2.5 relative animate-scaleUp";
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-700 font-poppins capitalize">${friendlyName}</span>
+                        <button onclick="removeFilterColumn('${key}')" class="text-slate-400 hover:text-error transition-colors flex items-center">
+                            <span class="material-symbols-outlined text-[16px]">close</span>
+                        </button>
+                    </div>
+                    
+                    <div class="relative">
+                        <button onclick="toggleFilterDropdown('${key}')" id="btn-dropdown-${key}" class="w-full bg-white border border-outline-variant/25 px-3 py-2 rounded-xl text-left text-[11px] font-bold text-slate-600 flex justify-between items-center shadow-sm select-none">
+                            <span id="selected-count-${key}" class="truncate">Select values...</span>
+                            <span class="material-symbols-outlined text-[16px]">keyboard_arrow_down</span>
+                        </button>
+                        
+                        <!-- Dropdown Options Overlay -->
+                        <div id="dropdown-menu-${key}" class="absolute left-0 right-0 mt-1.5 bg-white border border-outline-variant/25 rounded-xl shadow-xl z-30 max-h-56 overflow-y-auto hidden py-2 space-y-1 custom-scrollbar">
+                            <div class="px-2 pb-2 border-b border-slate-100">
+                                <input type="text" placeholder="Search values..." onkeyup="filterDropdownOptions('${key}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-medium bg-slate-50 focus:outline-none focus:border-secondary">
+                            </div>
+                            
+                            <div class="px-3 py-1 flex items-center justify-between text-[10px] text-slate-400 font-bold border-b border-slate-100 uppercase tracking-wider">
+                                <button onclick="selectAllDropdownOptions('${key}')" class="hover:text-secondary">Select All</button>
+                                <button onclick="clearAllDropdownOptions('${key}')" class="hover:text-secondary">Clear All</button>
+                            </div>
+                            
+                            <div id="dropdown-options-list-${key}" class="space-y-0.5 px-2 mt-1.5">
+                                ${uniqueVals.map(val => `
+                                    <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-xs font-semibold text-slate-700 transition-colors">
+                                        <input type="checkbox" value="${val}" onchange="toggleFilterValue('${key}', '${val}')" ${activeFilters[key].includes(val) ? 'checked' : ''} class="h-3.5 w-3.5 rounded text-secondary border-slate-300 focus:ring-secondary mr-1">
+                                        <span class="truncate">${val}</span>
+                                    </label>
+                                `).join('')}
+                                ${uniqueVals.length === 0 ? `<div class="text-center py-4 text-slate-300 text-[10px]">No values found</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+                updateSelectedCountLabel(key);
+            });
+        }
+
+        function toggleFilterDropdown(key) {
+            const dropdown = document.getElementById(`dropdown-menu-${key}`);
+            const isHidden = dropdown.classList.contains('hidden');
+            
+            // Close other menus
+            document.querySelectorAll('[id^="dropdown-menu-"]').forEach(el => el.classList.add('hidden'));
+            
+            if (isHidden) {
+                dropdown.classList.remove('hidden');
+            }
+        }
+
+        // Close dropdowns on click outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('[id^="btn-dropdown-"]') && !e.target.closest('[id^="dropdown-menu-"]')) {
+                document.querySelectorAll('[id^="dropdown-menu-"]').forEach(el => el.classList.add('hidden'));
+            }
+        });
+
+        function filterDropdownOptions(key, searchVal) {
+            const container = document.getElementById(`dropdown-options-list-${key}`);
+            const labels = container.getElementsByTagName('label');
+            const term = searchVal.toLowerCase().trim();
+
+            for (let i = 0; i < labels.length; i++) {
+                const label = labels[i];
+                const text = label.textContent.toLowerCase();
+                if (text.includes(term)) {
+                    label.style.display = 'flex';
+                } else {
+                    label.style.display = 'none';
+                }
+            }
+        }
+
+        function toggleFilterValue(key, val) {
+            const idx = activeFilters[key].indexOf(val);
+            if (idx === -1) {
+                activeFilters[key].push(val);
+            } else {
+                activeFilters[key].splice(idx, 1);
+            }
+            updateSelectedCountLabel(key);
+            applyDynamicFilters();
+        }
+
+        function selectAllDropdownOptions(key) {
+            const container = document.getElementById(`dropdown-options-list-${key}`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            
+            activeFilters[key] = [];
+            checkboxes.forEach(cb => {
+                cb.checked = true;
+                activeFilters[key].push(cb.value);
+            });
+            updateSelectedCountLabel(key);
+            applyDynamicFilters();
+        }
+
+        function clearAllDropdownOptions(key) {
+            const container = document.getElementById(`dropdown-options-list-${key}`);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            
+            checkboxes.forEach(cb => {
+                cb.checked = false;
+            });
+            activeFilters[key] = [];
+            updateSelectedCountLabel(key);
+            applyDynamicFilters();
+        }
+
+        function updateSelectedCountLabel(key) {
+            const btnLabel = document.getElementById(`selected-count-${key}`);
+            const count = activeFilters[key].length;
+            if (count === 0) {
+                btnLabel.textContent = "Select values...";
+                btnLabel.className = "truncate text-slate-400 font-semibold";
+            } else if (count === 1) {
+                btnLabel.textContent = activeFilters[key][0];
+                btnLabel.className = "truncate text-secondary font-bold";
+            } else {
+                btnLabel.textContent = `${count} selected`;
+                btnLabel.className = "truncate text-secondary font-bold";
+            }
+        }
+
+        function applyDynamicFilters() {
+            const search = document.getElementById('search-input').value.toLowerCase().trim();
+
+            filteredRecords = uniqueRecords.filter(record => {
+                // 1. Text search filter
+                if (search !== '') {
+                    const matchesSearch = Object.values(record).some(val => 
+                        String(val).toLowerCase().includes(search)
+                    );
+                    if (!matchesSearch) return false;
+                }
+
+                // 2. Dynamic column filters
+                for (let key in activeFilters) {
+                    const selectedValues = activeFilters[key];
+                    if (selectedValues && selectedValues.length > 0) {
+                        const recordVal = record[key] || 'missing value';
+
+                        if (['skills', 'certification', 'languagesKnown'].includes(key)) {
+                            // Candidate matches if *any* of the selected filter values is present in their comma-separated values
+                            const candidateItems = recordVal.split(',').map(s => s.trim().toLowerCase());
+                            const matches = selectedValues.some(val => candidateItems.includes(val.toLowerCase()));
+                            if (!matches) return false;
+                        } else {
+                            // Exact case-insensitive matching
+                            const matches = selectedValues.some(val => recordVal.toLowerCase().trim() === val.toLowerCase().trim());
+                            if (!matches) return false;
+                        }
+                    }
+                }
+                return true;
+            });
+
+            // Update Metrics count
+            document.getElementById('kpi-filtered-rows').textContent = filteredRecords.length;
+
+            renderSpreadsheetGrid(true); // Trigger flashing animation on re-render!
+        }
+
+        function renderSpreadsheetGrid(triggerFlash = false) {
+            const tbody = document.getElementById('consolidated-table-body');
+            tbody.innerHTML = '';
+
+            if (filteredRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="18" class="py-12 text-center text-slate-400 text-xs font-semibold">
+                            No candidates match the active filters or search terms
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filteredRecords.forEach(record => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors divide-x divide-slate-100";
+                
+                if (triggerFlash) {
+                    tr.classList.add('row-flash');
+                    
+                    // Remove flash class after 1.2s to prevent multiple runs visual conflicts
+                    setTimeout(() => {
+                        tr.classList.remove('row-flash');
+                    }, 1200);
+                }
+
+                LOCKED_EXCEL_KEYS.forEach(key => {
+                    const td = document.createElement('td');
+                    td.className = "py-4 px-6 text-xs text-slate-600 truncate max-w-[200px] editable-cell";
+                    td.contentEditable = "true";
+                    
+                    const val = record[key] || 'missing value';
+                    td.textContent = val;
+
+                    if (val === 'missing value') {
+                        td.innerHTML = `<span class="italic text-slate-300">missing value</span>`;
+                    }
+
+                    if (key === 'linkedinProfileUrl' && val !== 'missing value') {
+                        const targetUrl = val.startsWith('http') ? val : 'https://' + val;
+                        td.innerHTML = `<a href="${targetUrl}" target="_blank" class="text-secondary hover:underline cursor-pointer font-bold">${val}</a>`;
+                        td.contentEditable = "false";
+                    }
+
+                    // Sync blur back to filtered array
+                    td.addEventListener('blur', () => {
+                        let text = td.textContent.trim();
+                        if (text === '') {
+                            text = 'missing value';
+                            td.innerHTML = `<span class="italic text-slate-300">missing value</span>`;
+                        }
+                        record[key] = text;
+                    });
+
+                    tr.appendChild(td);
+                });
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function exportMergedToExcel() {
+            if (filteredRecords.length === 0) return;
+
+            const EXCEL_HEADERS = [
+                'Candidate Name', 'Mobile No.', 'Email ID', 'Experience', 'Qualification',
+                'Specialisation', 'Certification', 'Current Company', 'Current Designation',
+                'Achievement', 'Languages Known', 'Skills', 'Date of Birth',
+                'Linkedin Profile URL', 'Address', 'Location', 'Marital Status',
+                'Position Title'
+            ];
+
+            const rowsData = filteredRecords.map(record => {
+                return LOCKED_EXCEL_KEYS.map(key => record[key] || 'missing value');
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet([EXCEL_HEADERS, ...rowsData]);
+
+            // Hyperlink properties
+            rowsData.forEach((row, rowIndex) => {
+                const cellRef = XLSX.utils.encode_cell({ r: rowIndex + 1, c: 13 });
+                const cellVal = row[13];
+
+                if (cellVal && cellVal !== 'missing value') {
+                    const absoluteUrl = cellVal.startsWith('http') ? cellVal : 'https://' + cellVal;
+                    ws[cellRef] = {
+                        v: cellVal,
+                        t: 's',
+                        l: {
+                            Target: absoluteUrl,
+                            Tooltip: "Open LinkedIn Profile URL"
+                        }
+                    };
+                }
+            });
+
+            XLSX.utils.book_append_sheet(wb, ws, "Consolidated Registry");
+            
+            const filename = `Consolidated_HR_Registry_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, filename);
+        }
+    </script>
+</body>
+</html>
