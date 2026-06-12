@@ -522,26 +522,44 @@ function cleanAndParseJSON(textResult) {
     return JSON.parse(cleanText);
 }
 
-// Universal API Router Client (First tries Puter JS free client, then falls back to Vercel Cerebras Proxy)
+// Universal API Router Client (First tries Puter AI keyless direct fetch, then falls back to Vercel Cerebras Proxy)
 async function callGatewayAI(cvText) {
     const promptText = buildCognitivePrompt(cvText);
 
-    // 1. Try Primary: Puter.js (Free client-side)
-    if (typeof puter !== 'undefined' && puter.ai) {
-        try {
-            console.log("[Puter.js] Attempting primary extraction...");
-            const puterResponse = await puter.ai.chat(promptText, { model: 'gpt-4o-mini' });
-            if (puterResponse && puterResponse.message && puterResponse.message.content) {
-                const resultText = puterResponse.message.content;
-                const parsedData = cleanAndParseJSON(resultText);
-                console.log("[Puter.js] Primary extraction successful!");
-                return parsedData;
-            }
-        } catch (puterErr) {
-            console.warn("[Puter.js] Primary extraction failed, falling back to Cerebras proxy. Error:", puterErr);
+    // 1. Try Primary: Puter AI keyless direct client-side fetch
+    try {
+        console.log("[Puter Direct] Attempting primary direct fetch extraction...");
+        const puterResponse = await fetch("https://api.puter.com/puterai/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [
+                    {
+                        role: "user",
+                        content: promptText
+                    }
+                ]
+            })
+        });
+
+        if (!puterResponse.ok) {
+            throw new Error(`Puter Direct API returned status ${puterResponse.status}`);
         }
-    } else {
-        console.warn("[Puter.js] SDK not loaded or not initialized, trying fallback...");
+
+        const resJson = await puterResponse.json();
+        if (resJson && resJson.choices && resJson.choices[0] && resJson.choices[0].message && resJson.choices[0].message.content) {
+            const resultText = resJson.choices[0].message.content;
+            const parsedData = cleanAndParseJSON(resultText);
+            console.log("[Puter Direct] Primary extraction successful!");
+            return parsedData;
+        } else {
+            throw new Error("Invalid response structure from Puter Direct API");
+        }
+    } catch (puterErr) {
+        console.warn("[Puter Direct] Primary extraction failed, falling back to Cerebras proxy. Error:", puterErr);
     }
 
     // 2. Try Fallback: Cerebras Secure Vercel Proxy
