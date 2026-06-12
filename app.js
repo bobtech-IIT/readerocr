@@ -170,6 +170,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Initialize drag and drop
     setupUploader();
+
+    // 5. Populate candidate email dropdown
+    populateEmailCandidateDropdown();
 });
 
 // Dynamic Recruitment Campaign Dropdown Handlers
@@ -459,6 +462,7 @@ function clearBatch() {
     renderSpreadsheet();
     updateDashboardMetrics();
     calculateStats();
+    populateEmailCandidateDropdown();
 }
 
 function clearHistory() {
@@ -468,6 +472,7 @@ function clearHistory() {
     renderSpreadsheet();
     updateDashboardMetrics();
     calculateStats();
+    populateEmailCandidateDropdown();
 }
 
 function buildCognitivePrompt(cvText) {
@@ -762,6 +767,7 @@ async function startBatchProcessing() {
             calculateStats();
             renderSpreadsheet();
             updateDashboardMetrics();
+            populateEmailCandidateDropdown();
 
             // 4. Rate limiting safety buffer timer
             if (i < appState.files.length - 1) {
@@ -1389,4 +1395,292 @@ function exportToExcel() {
     
     const filename = `ReaderOCR_Excel_Export_${new Date().toISOString().split('T')[0]}.xlsx`;
     XLSX.writeFile(wb, filename);
+}
+
+// ----------------------------------------------------
+// HEADLESS PRIVACY & CANDIDATE EMAIL GENERATION CENTER
+// ----------------------------------------------------
+
+function togglePrivacyModal() {
+    const card = document.getElementById('privacy-disclaimer-card');
+    if (card) {
+        card.classList.toggle('hidden');
+    }
+}
+
+// Close privacy disclaimer card if clicking outside
+document.addEventListener('click', (e) => {
+    const card = document.getElementById('privacy-disclaimer-card');
+    const btn = document.querySelector('[onclick="togglePrivacyModal()"]');
+    if (card && btn && !card.contains(e.target) && !btn.contains(e.target)) {
+        card.classList.add('hidden');
+    }
+});
+
+function populateEmailCandidateDropdown() {
+    const select = document.getElementById('email-candidate-select');
+    if (!select) return;
+    
+    select.innerHTML = '';
+    
+    if (appState.parsedRecords.length === 0) {
+        const placeholder = document.createElement('option');
+        placeholder.value = "placeholder";
+        placeholder.textContent = "No candidates available";
+        placeholder.selected = true;
+        select.appendChild(placeholder);
+        
+        document.getElementById('email-suitability-container').classList.add('hidden');
+        document.getElementById('email-preview-subject').value = '';
+        document.getElementById('email-preview-body').value = '';
+        return;
+    }
+    
+    // Add default select option
+    const defOpt = document.createElement('option');
+    defOpt.value = "";
+    defOpt.textContent = "-- Select a Candidate --";
+    defOpt.selected = true;
+    select.appendChild(defOpt);
+    
+    appState.parsedRecords.forEach(record => {
+        const opt = document.createElement('option');
+        opt.value = record.fileId;
+        opt.textContent = record.data.candidateName || record.fileName;
+        select.appendChild(opt);
+    });
+    
+    document.getElementById('email-suitability-container').classList.add('hidden');
+}
+
+function handleEmailCandidateChange() {
+    const select = document.getElementById('email-candidate-select');
+    const container = document.getElementById('email-suitability-container');
+    if (!select || !container) return;
+    
+    const candidateId = select.value;
+    if (candidateId === "" || candidateId === "placeholder") {
+        container.classList.add('hidden');
+        return;
+    }
+    
+    const record = appState.parsedRecords.find(r => r.fileId === candidateId);
+    if (!record) {
+        container.classList.add('hidden');
+        return;
+    }
+    
+    container.classList.remove('hidden');
+    
+    const badge = document.getElementById('email-suitability-badge');
+    const roleText = document.getElementById('email-suitability-role');
+    const explanationText = document.getElementById('email-suitability-explanation');
+    
+    const score = record.matchScore || 70;
+    const isSuitable = score >= 80;
+    
+    badge.textContent = isSuitable ? `Suitable (${score}%)` : `Not Selected (${score}%)`;
+    if (isSuitable) {
+        badge.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border bg-green-50 text-green-700 border-green-200";
+    } else {
+        badge.className = "text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200";
+    }
+    
+    roleText.textContent = record.positionTitle || record.bestFitRole || "General Pipeline";
+    explanationText.textContent = record.roleExplanation || "No fit explanation extracted.";
+}
+
+async function generateCandidateEmail(useAI = false) {
+    const select = document.getElementById('email-candidate-select');
+    if (!select || select.value === "" || select.value === "placeholder") {
+        alert("Please select a candidate first.");
+        return;
+    }
+    
+    const candidateId = select.value;
+    const record = appState.parsedRecords.find(r => r.fileId === candidateId);
+    if (!record) return;
+    
+    const subjectInput = document.getElementById('email-preview-subject');
+    const bodyTextarea = document.getElementById('email-preview-body');
+    
+    subjectInput.value = "Drafting...";
+    bodyTextarea.value = "Please wait, drafting communication...";
+    
+    if (useAI) {
+        const isSuitable = (record.matchScore >= 80);
+        let prompt = "";
+        
+        if (isSuitable) {
+            prompt = `Draft a highly personalized, warm, human-sounding outreach email to a shortlisted candidate.
+Use the following candidate information:
+- Name: ${record.data.candidateName}
+- Target Job: ${record.positionTitle || record.bestFitRole}
+- Location: ${record.data.location}
+- Current Company: ${record.data.currentCompany}
+- Current Designation: ${record.data.currentDesignation}
+- Notable Achievement: ${record.data.achievement}
+- Key Skills: ${record.data.skills}
+- Match Score: ${record.matchScore}%
+- AI Match Explanation: ${record.roleExplanation}
+
+Follow these rules:
+1. Subject line must be catchy, professional, and contain a specific achievement from their CV (no brackets or placeholders).
+2. Tone must be warm and human, NOT a dry corporate template.
+3. Mention their current company and praise their specific achievement: "${record.data.achievement}".
+4. Propose a quick 15-minute call and ask for their availability.
+5. Do not include placeholders like "[Candidate Name]" in the output; fill in all fields using the provided details.
+6. Keep the email concise (under 180 words).
+7. Return the Subject and Body in this exact format (separated by "===BODY==="):
+Subject: [The Subject Line]
+===BODY===
+[The email body text]`;
+        } else {
+            prompt = `Draft a warm, empathetic, and motivational rejection email to a candidate who was not selected.
+Use the following candidate details:
+- Name: ${record.data.candidateName}
+- Target Job: ${record.positionTitle || record.bestFitRole}
+- Key Strengths: ${record.data.skills} or ${record.data.qualification}
+- Notable Achievement: ${record.data.achievement}
+- Inferred Gap: ${record.roleExplanation}
+
+Follow these rules:
+1. The subject should be polite, professional, and not sound like a cold rejection (e.g., "Thank you for connecting / Staying in touch").
+2. Begin by thanking them warmly for their application.
+3. Highlight at least one genuine strength or achievement from their resume and explain why that was impressive.
+4. Frame the decision constructively (e.g. "We are currently looking for a candidate with slightly more specialized experience in [specific gap], but your foundation is excellent").
+5. End with a motivational, encouraging note, and express a sincere wish to stay connected.
+6. Return the Subject and Body in this exact format (separated by "===BODY==="):
+Subject: [The Subject Line]
+===BODY===
+[The email body text]`;
+        }
+
+        try {
+            let resultText = "";
+            try {
+                console.log("[Email AI] Querying Puter direct API...");
+                const response = await fetch("https://api.puter.com/puterai/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        model: "gpt-4o-mini",
+                        messages: [{ role: "user", content: prompt }]
+                    })
+                });
+                
+                if (response.ok) {
+                    const resJson = await response.json();
+                    if (resJson?.choices?.[0]?.message?.content) {
+                        resultText = resJson.choices[0].message.content;
+                    }
+                }
+            } catch (puterErr) {
+                console.warn("[Email AI] Puter Direct failed, trying fallback...", puterErr);
+            }
+            
+            if (!resultText) {
+                console.log("[Email AI] Querying Cerebras fallback...");
+                const response = await fetch('/api/parse', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        cvText: `[GENERATE_EMAIL]: ${prompt}`,
+                        selectedPosition: appState.selectedPosition,
+                        jobPositions: appState.jobPositions
+                    })
+                });
+                
+                if (response.ok) {
+                    const resJson = await response.json();
+                    resultText = resJson.choices?.[0]?.message?.content || resJson.roleExplanation || resJson.cvText || "";
+                }
+            }
+            
+            if (resultText) {
+                let subject = "Outreach regarding " + (record.positionTitle || record.bestFitRole);
+                let body = resultText;
+                
+                if (resultText.includes("===BODY===")) {
+                    const parts = resultText.split("===BODY===");
+                    subject = parts[0].replace(/Subject:\s*/i, "").trim();
+                    body = parts[1].trim();
+                } else if (resultText.includes("Subject:")) {
+                    const lines = resultText.split("\n");
+                    const subjectLine = lines.find(l => l.startsWith("Subject:"));
+                    if (subjectLine) {
+                        subject = subjectLine.replace(/Subject:\s*/i, "").trim();
+                        body = lines.filter(l => !l.startsWith("Subject:")).join("\n").trim();
+                    }
+                }
+                
+                subjectInput.value = subject;
+                bodyTextarea.value = body;
+            } else {
+                throw new Error("No response received from AI engines.");
+            }
+        } catch (err) {
+            console.error(err);
+            generateClientDraft(record, subjectInput, bodyTextarea);
+        }
+    } else {
+        generateClientDraft(record, subjectInput, bodyTextarea);
+    }
+}
+
+function generateClientDraft(record, subjectInput, bodyTextarea) {
+    const isSuitable = (record.matchScore >= 80);
+    const candidateName = record.data.candidateName || "Candidate";
+    const targetJob = record.positionTitle || record.bestFitRole || "Target Role";
+    const currentCompany = record.data.currentCompany !== "missing value" ? record.data.currentCompany : "your current employer";
+    const achievement = record.data.achievement !== "missing value" ? record.data.achievement : "your impressive track record";
+    
+    if (isSuitable) {
+        subjectInput.value = `Exploring Opportunities: ${targetJob} role / Impressed by your background`;
+        bodyTextarea.value = `Hi ${candidateName},
+
+I was reviewing your profile for our ${targetJob} role, and your experience at ${currentCompany} immediately caught my eye—particularly your work on ${achievement}.
+
+We are currently building out our team, and your background aligns closely with what we're looking to achieve. I’d love to tell you more about the role and learn about your career goals.
+
+Do you have 15 minutes for a quick chat next Tuesday or Wednesday afternoon?
+
+Best regards,
+
+Talent Acquisition Team
+Sorigin Group`;
+    } else {
+        subjectInput.value = `Thank you for connecting / Staying in touch`;
+        bodyTextarea.value = `Hi ${candidateName},
+
+Thank you so much for taking the time to apply for the ${targetJob} role and sharing your resume.
+
+While reviewing your background, our team was really impressed by your experience—specifically your work in ${achievement}. It's clear that you have built a strong foundation.
+
+For this specific role, we are looking for someone with slightly more direct experience in specific areas matching our current client engagements. Because of that, we won't be moving forward with this position at this time, but I wanted to thank you personally.
+
+I’d love to stay connected on LinkedIn—as we scale, new opportunities open up, and I'd welcome the chance to keep in touch as your career progresses.
+
+Wishing you the absolute best in your search,
+
+Talent Acquisition Team
+Sorigin Group`;
+    }
+}
+
+function copyGeneratedEmail() {
+    const subject = document.getElementById('email-preview-subject').value;
+    const body = document.getElementById('email-preview-body').value;
+    
+    if (!body || body.startsWith("Select a candidate")) {
+        alert("No email has been generated yet.");
+        return;
+    }
+    
+    const textToCopy = `Subject: ${subject}\n\n${body}`;
+    navigator.clipboard.writeText(textToCopy).then(() => {
+        alert("Email copied to clipboard!");
+    }).catch(err => {
+        console.error("Could not copy text: ", err);
+    });
 }
