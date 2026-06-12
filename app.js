@@ -1512,7 +1512,7 @@ async function generateCandidateEmail(useAI = false) {
         let prompt = "";
         
         if (isSuitable) {
-            prompt = `Draft a highly personalized, warm, human-sounding outreach email to a shortlisted candidate.
+            prompt = `Draft a professional and warm recruiter outreach email to a shortlisted candidate.
 Use the following candidate information:
 - Name: ${record.data.candidateName}
 - Target Job: ${record.positionTitle || record.bestFitRole}
@@ -1525,18 +1525,18 @@ Use the following candidate information:
 - AI Match Explanation: ${record.roleExplanation}
 
 Follow these rules:
-1. Subject line must be catchy, professional, and contain a specific achievement from their CV (no brackets or placeholders).
-2. Tone must be warm and human, NOT a dry corporate template.
-3. Mention their current company and praise their specific achievement: "${record.data.achievement}".
-4. Propose a quick 15-minute call and ask for their availability.
+1. Subject line must be professional, direct, and mention Sorigin Group and the position (e.g., "Career Opportunity: [Position] - Sorigin Group" or "Sorigin Group: [Position] Interview"). Do not make it look like spam/sales outreach, and do not use brackets or placeholders.
+2. Tone must be professional, warm, and natural for a corporate recruiter.
+3. Express that our Talent Acquisition team reviewed their background and is interested in their experience, especially at ${record.data.currentCompany || 'their current company'}.
+4. Suggest scheduling a brief introductory discussion to explore the opportunity and learn more about their background. Ask them to share their availability for a call.
 5. Do not include placeholders like "[Candidate Name]" in the output; fill in all fields using the provided details.
-6. Keep the email concise (under 180 words).
+6. Keep the email concise (under 150 words).
 7. Return the Subject and Body in this exact format (separated by "===BODY==="):
 Subject: [The Subject Line]
 ===BODY===
 [The email body text]`;
         } else {
-            prompt = `Draft a warm, empathetic, and motivational rejection email to a candidate who was not selected.
+            prompt = `Draft a polite, professional, and encouraging rejection email to a candidate who was not selected.
 Use the following candidate details:
 - Name: ${record.data.candidateName}
 - Target Job: ${record.positionTitle || record.bestFitRole}
@@ -1545,12 +1545,13 @@ Use the following candidate details:
 - Inferred Gap: ${record.roleExplanation}
 
 Follow these rules:
-1. The subject should be polite, professional, and not sound like a cold rejection (e.g., "Thank you for connecting / Staying in touch").
-2. Begin by thanking them warmly for their application.
-3. Highlight at least one genuine strength or achievement from their resume and explain why that was impressive.
-4. Frame the decision constructively (e.g. "We are currently looking for a candidate with slightly more specialized experience in [specific gap], but your foundation is excellent").
-5. End with a motivational, encouraging note, and express a sincere wish to stay connected.
-6. Return the Subject and Body in this exact format (separated by "===BODY==="):
+1. Subject line must be clear and polite, such as "Application Update: [Position] - Sorigin Group" or "Thank you for your interest in Sorigin Group".
+2. Thank them sincerely for applying to the ${record.positionTitle || record.bestFitRole} position and sharing their resume.
+3. State politely that we have decided to move forward with other candidates whose profiles more closely align with the specific requirements of the role at this time.
+4. Keep the tone encouraging: acknowledge their impressive background, such as their skills in ${record.data.skills || 'their area of expertise'}, and mention that we will keep their details in our talent database for future roles.
+5. Do not include placeholders like "[Candidate Name]" in the output; fill in all fields using the provided details.
+6. Keep the email concise (under 150 words).
+7. Return the Subject and Body in this exact format (separated by "===BODY==="):
 Subject: [The Subject Line]
 ===BODY===
 [The email body text]`;
@@ -1581,19 +1582,17 @@ Subject: [The Subject Line]
             
             if (!resultText) {
                 console.log("[Email AI] Querying Cerebras fallback...");
-                const response = await fetch('/api/parse', {
+                const response = await fetch('/api/generate-email', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        cvText: `[GENERATE_EMAIL]: ${prompt}`,
-                        selectedPosition: appState.selectedPosition,
-                        jobPositions: appState.jobPositions
+                        prompt: prompt
                     })
                 });
                 
                 if (response.ok) {
                     const resJson = await response.json();
-                    resultText = resJson.choices?.[0]?.message?.content || resJson.roleExplanation || resJson.cvText || "";
+                    resultText = resJson.choices?.[0]?.message?.content || resJson.emailContent || "";
                 }
             }
             
@@ -1636,32 +1635,36 @@ function generateClientDraft(record, subjectInput, bodyTextarea) {
     const achievement = record.data.achievement !== "missing value" ? record.data.achievement : "your impressive track record";
     
     if (isSuitable) {
-        subjectInput.value = `Exploring Opportunities: ${targetJob} role / Impressed by your background`;
-        bodyTextarea.value = `Hi ${candidateName},
+        subjectInput.value = `Opportunity: ${targetJob} - Sorigin Group`;
+        bodyTextarea.value = `Dear ${candidateName},
 
-I was reviewing your profile for our ${targetJob} role, and your experience at ${currentCompany} immediately caught my eye—particularly your work on ${achievement}.
+I hope this email finds you well.
 
-We are currently building out our team, and your background aligns closely with what we're looking to achieve. I’d love to tell you more about the role and learn about your career goals.
+My name is Babu, and I am reaching out from the Talent Acquisition team at Sorigin Group. We recently reviewed your profile and were highly impressed by your background, particularly your experience at ${currentCompany}.
 
-Do you have 15 minutes for a quick chat next Tuesday or Wednesday afternoon?
+We currently have an opening for a ${targetJob} and believe your skills align well with the qualifications we are seeking. I would love to schedule a brief 15-minute introductory call next week to discuss the role and your career interests.
+
+Please let me know if you have some availability for a call, or feel free to share your preferred contact details and times.
+
+Thank you, and I look forward to speaking with you.
 
 Best regards,
 
 Talent Acquisition Team
 Sorigin Group`;
     } else {
-        subjectInput.value = `Thank you for connecting / Staying in touch`;
-        bodyTextarea.value = `Hi ${candidateName},
+        subjectInput.value = `Application Update: ${targetJob} - Sorigin Group`;
+        bodyTextarea.value = `Dear ${candidateName},
 
-Thank you so much for taking the time to apply for the ${targetJob} role and sharing your resume.
+Thank you for your interest in Sorigin Group and for taking the time to apply for the ${targetJob} position.
 
-While reviewing your background, our team was really impressed by your experience—specifically your work in ${achievement}. It's clear that you have built a strong foundation.
+Our team has reviewed your application and qualifications carefully. While your background is impressive—including your work at ${currentCompany}—we have decided to proceed with other candidates whose experience more closely matches the specific technical needs of this role at this time.
 
-For this specific role, we are looking for someone with slightly more direct experience in specific areas matching our current client engagements. Because of that, we won't be moving forward with this position at this time, but I wanted to thank you personally.
+We will keep your resume on file in our talent database and will reach out if a future position opens up that aligns with your skills.
 
-I’d love to stay connected on LinkedIn—as we scale, new opportunities open up, and I'd welcome the chance to keep in touch as your career progresses.
+We appreciate your interest in our organization and wish you the very best in your professional endeavors.
 
-Wishing you the absolute best in your search,
+Sincerely,
 
 Talent Acquisition Team
 Sorigin Group`;
