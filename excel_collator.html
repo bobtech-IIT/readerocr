@@ -221,6 +221,37 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Removed Duplicates Inspect Panel -->
+            <div class="space-y-4 pt-6 border-t border-outline-variant/10">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold-poppins text-primary flex items-center gap-2">
+                        <span class="material-symbols-outlined text-error text-[24px]">delete_sweep</span>
+                        Removed Duplicates Log
+                    </h3>
+                    <button type="button" onclick="toggleDuplicatesTable()" id="btn-toggle-duplicates" class="text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-secondary flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[16px]">visibility</span>
+                        Show Removed Details (0)
+                    </button>
+                </div>
+                <div id="duplicates-table-container" class="overflow-x-auto custom-scrollbar pb-4 border border-outline-variant/20 rounded-2xl hidden" style="width: 100%;">
+                    <table class="w-full text-left border-collapse whitespace-nowrap bg-red-50/5">
+                        <thead>
+                            <tr class="bg-red-50/20">
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950 first:rounded-l-lg" style="min-width: 180px;">Matched with Candidate</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950" style="min-width: 180px;">Candidate Name</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950" style="min-width: 180px;">Mobile No.</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950" style="min-width: 180px;">Email ID</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950" style="min-width: 180px;">Skills</th>
+                                <th class="py-4 px-6 text-xs font-bold uppercase tracking-widest text-red-950 last:rounded-r-lg" style="min-width: 180px;">Position Title</th>
+                            </tr>
+                        </thead>
+                        <tbody id="duplicates-table-body" class="divide-y-[0.5px] divide-red-100 bg-white">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -237,6 +268,7 @@
         // Consolidated candidates pool
         let rawRecords = [];      // Unfiltered merged rows
         let uniqueRecords = [];   // Merged, validated and deduplicated rows
+        let duplicateRecords = []; // Removed duplicate rows
         let filteredRecords = []; // Currently filtered active rows
         let activeFilters = {};   // Active dynamic filters: { skills: ['Python'], location: ['London'] }
         let uniqueValuesPerField = {}; // Unique values per column
@@ -368,6 +400,7 @@
             if (rawRecords.length === 0) return;
 
             uniqueRecords = [];
+            duplicateRecords = [];
             let duplicatesCount = 0;
 
             rawRecords.forEach(record => {
@@ -375,7 +408,8 @@
                 const mobile = String(record.mobileNo).toLowerCase().trim();
                 const name = String(record.candidateName).toLowerCase().trim();
 
-                // Deduplicate matching Email or Mobile (ignores mock defaults 'missing value')
+                // Find if this is a duplicate of a record we already accepted
+                let matchedWith = null;
                 const isDuplicate = uniqueRecords.some(r => {
                     const rEmail = String(r.emailId).toLowerCase().trim();
                     const rMobile = String(r.mobileNo).toLowerCase().trim();
@@ -385,11 +419,18 @@
                     const matchMobile = mobile !== 'missing value' && mobile === rMobile;
                     const matchName = name !== 'missing value' && name === rName;
 
-                    return matchEmail || matchMobile || (matchName && (email === rEmail || mobile === rMobile));
+                    if (matchEmail || matchMobile || (matchName && (email === rEmail || mobile === rMobile))) {
+                        matchedWith = r;
+                        return true;
+                    }
+                    return false;
                 });
 
                 if (isDuplicate) {
                     duplicatesCount++;
+                    const dupRecord = { ...record };
+                    dupRecord.duplicateOf = matchedWith ? (matchedWith.candidateName || matchedWith.emailId) : 'Unknown Candidate';
+                    duplicateRecords.push(dupRecord);
                 } else {
                     uniqueRecords.push(record);
                 }
@@ -402,6 +443,15 @@
             document.getElementById('kpi-raw-rows').textContent = rawRecords.length;
             document.getElementById('kpi-unique-candidates').textContent = uniqueRecords.length;
             document.getElementById('kpi-duplicates-removed').textContent = duplicatesCount;
+            
+            // Update toggle button count for duplicates
+            const toggleBtn = document.getElementById('btn-toggle-duplicates');
+            if (toggleBtn) {
+                toggleBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]">visibility</span> Show Removed Details (${duplicatesCount})`;
+            }
+
+            // Render the duplicates log
+            renderDuplicatesGrid();
 
             // Compile dynamic unique values per Excel column
             compileUniqueValues();
@@ -410,6 +460,72 @@
             activeFilters = {};
             renderFiltersPanel();
             applyDynamicFilters();
+        }
+
+        function toggleDuplicatesTable() {
+            const container = document.getElementById('duplicates-table-container');
+            const btn = document.getElementById('btn-toggle-duplicates');
+            if (!container || !btn) return;
+            
+            const isHidden = container.classList.contains('hidden');
+            if (isHidden) {
+                container.classList.remove('hidden');
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">visibility_off</span> Hide Removed Details (${duplicateRecords.length})`;
+            } else {
+                container.classList.add('hidden');
+                btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">visibility</span> Show Removed Details (${duplicateRecords.length})`;
+            }
+        }
+
+        function renderDuplicatesGrid() {
+            const tbody = document.getElementById('duplicates-table-body');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            if (duplicateRecords.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400 text-xs font-semibold">
+                            No duplicates were found in this batch upload
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            duplicateRecords.forEach(record => {
+                const tr = document.createElement('tr');
+                tr.className = "bg-red-50/10 hover:bg-red-50/20 transition-colors divide-x divide-red-100/50";
+                
+                // columns: matchedWith, candidateName, mobileNo, emailId, skills, positionTitle
+                const cols = [
+                    record.duplicateOf,
+                    record.candidateName,
+                    record.mobileNo,
+                    record.emailId,
+                    record.skills,
+                    record.positionTitle
+                ];
+                
+                cols.forEach((colVal, idx) => {
+                    const td = document.createElement('td');
+                    td.className = "py-3 px-6 text-xs text-slate-600 truncate max-w-[200px]";
+                    
+                    if (idx === 0) {
+                        td.className += " font-bold text-red-700 bg-red-50/30";
+                    }
+                    
+                    const val = colVal || 'missing value';
+                    td.textContent = val;
+                    if (val === 'missing value') {
+                        td.innerHTML = `<span class="italic text-slate-300">missing value</span>`;
+                    }
+                    tr.appendChild(td);
+                });
+                
+                tbody.appendChild(tr);
+            });
         }
 
         function compileUniqueValues() {
