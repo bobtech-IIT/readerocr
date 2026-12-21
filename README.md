@@ -1,6 +1,8 @@
 # 🚀 Reader OCR v4.1 — Enterprise-Grade Cognitive Candidate Pipeline Engine
 ### *Edge-Optimized, GDPR-Compliant, Zero-Infrastructure-Cost Resume Parsing & Scenario Deduplication System*
 
+👉 Live URL: https://readerocr.vercel.app
+
 ---
 
 ## 🏛️ Executive & Architectural Overview

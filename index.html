@@ -126,11 +126,15 @@
                     <a class="text-secondary font-bold text-sm hover:underline" href="excel_collator.html" target="_blank">Excel Deduplicator</a>
                 </nav>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3">
                 <div class="flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-full border border-emerald-200/40 shadow-sm" id="api-status-pill">
                     <div class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" id="api-status-dot"></div>
                     <span class="text-[10px] font-bold text-emerald-950 uppercase tracking-widest font-poppins" id="api-status-text">Breathing</span>
                 </div>
+                <button type="button" onclick="toggleSettingsModal()" title="API Settings" aria-label="API Settings" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 px-3.5 py-2 rounded-full border border-outline-variant/30 shadow-sm text-xs font-bold text-slate-700 hover:text-primary transition-all active:scale-95">
+                    <span class="material-symbols-outlined text-[18px]">settings</span>
+                    <span class="hidden sm:inline uppercase tracking-wider text-[10px]">Settings</span>
+                </button>
             </div>
         </div>
     </header>
@@ -441,6 +445,80 @@
             </div>
         </div>
     </footer>
+
+    <!-- API Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4" onclick="if (event.target === this) toggleSettingsModal()">
+        <div class="bg-white border border-outline-variant/20 rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-7 animate-scaleUp">
+            <div class="flex items-center justify-between border-b border-outline-variant/10 pb-4 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-secondary text-[22px]">settings</span>
+                    <div>
+                        <h3 class="font-bold-poppins text-sm text-primary uppercase tracking-wide">API Settings</h3>
+                        <p class="text-[11px] text-slate-500">Optional Bring-Your-Own-Key configuration</p>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleSettingsModal()" aria-label="Close settings" class="text-slate-400 hover:text-primary p-1 rounded-lg hover:bg-slate-100 transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="settings-provider" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">AI Provider</label>
+                    <select id="settings-provider" onchange="handleProviderChange()" class="w-full bg-slate-50 border border-outline-variant/35 px-4 py-2.5 rounded-xl focus:outline-none focus:border-secondary text-xs font-bold text-slate-800">
+                        <option value="default">Default (Zero Config — Keyless + Proxy)</option>
+                        <option value="cerebras">Cerebras API (Custom Key)</option>
+                        <option value="openai">OpenAI API (Custom Key)</option>
+                        <option value="openrouter">OpenRouter API (Custom Key)</option>
+                        <option value="custom">Custom OpenAI-Compatible</option>
+                    </select>
+                </div>
+
+                <div id="settings-endpoint-group" class="space-y-1.5 hidden">
+                    <label for="settings-endpoint" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">API Endpoint URL</label>
+                    <input id="settings-endpoint" type="url" placeholder="https://api.example.com/v1/chat/completions" class="w-full bg-slate-50 border border-outline-variant/35 px-4 py-2.5 rounded-xl focus:outline-none focus:border-secondary text-xs text-slate-800">
+                </div>
+
+                <div id="settings-key-group" class="space-y-1.5 hidden">
+                    <label for="settings-api-key" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">API Key</label>
+                    <div class="relative">
+                        <input id="settings-api-key" type="password" placeholder="Enter your API key..." autocomplete="off" class="w-full bg-slate-50 border border-outline-variant/35 pl-4 pr-10 py-2.5 rounded-xl focus:outline-none focus:border-secondary text-xs text-slate-800">
+                        <button type="button" onclick="toggleApiKeyVisibility()" aria-label="Toggle API key visibility" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary">
+                            <span id="settings-key-eye" class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="settings-model-group" class="space-y-1.5 hidden">
+                    <label for="settings-model" class="font-bold text-slate-500 uppercase tracking-wider text-[10px] block">Model Name</label>
+                    <input id="settings-model" type="text" placeholder="e.g. gpt-4o-mini" class="w-full bg-slate-50 border border-outline-variant/35 px-4 py-2.5 rounded-xl focus:outline-none focus:border-secondary text-xs text-slate-800">
+                </div>
+
+                <div class="flex items-start gap-2 bg-emerald-50/70 border border-emerald-200/50 rounded-xl p-3">
+                    <span class="material-symbols-outlined text-secondary text-[16px] mt-0.5">lock</span>
+                    <p class="text-[11px] text-slate-600 leading-snug">
+                        Zero-config works out of the box with no API key required. Any custom key you enter is stored strictly in your browser (<code>localStorage</code>) and never sent to our backend.
+                    </p>
+                </div>
+
+                <p id="settings-status-msg" class="hidden text-[11px] font-semibold text-secondary text-center"></p>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-outline-variant/10">
+                <button type="button" onclick="clearSettings()" class="px-4 py-2.5 rounded-xl border border-outline-variant/30 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-error hover:border-error/40 transition-colors">
+                    Clear Key
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="toggleSettingsModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 hover:bg-slate-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-secondary text-on-secondary text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-all shadow-sm">
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- JS CDN Libraries -->
     <!-- PDF.js -->

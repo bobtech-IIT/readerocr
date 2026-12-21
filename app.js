@@ -140,10 +140,10 @@ let appState = {
             roleExplanation: '12 years senior management with MBA and PMP, restructured full business divisions.'
         }
     ],
-    provider: 'gemini',   // gemini, openai, openrouter, ollama, custom
+    provider: 'default',  // default, cerebras, openai, openrouter, custom
     apiKey: '',
     endpointUrl: '',
-    modelName: 'gemini-3.5-flash',
+    modelName: '',
     forceJson: true,
     isProcessing: false
 };
@@ -158,6 +158,9 @@ let hrCharts = {
 
 // Document ready entry
 document.addEventListener('DOMContentLoaded', () => {
+    // 1a. Load saved optional BYOK API settings
+    loadSettings();
+
     // 1b. Initialize Recruitment Campaign Job Dropdowns
     populateJobDropdowns();
 
@@ -301,14 +304,210 @@ function handleMasterPositionUpload(files) {
     reader.readAsArrayBuffer(file);
 }
 
-// Settings stubs for compatibility
-function loadSettings() {}
-function saveSettings() {}
-function handleProviderChange() {}
+// API Settings (Optional Bring-Your-Own-Key — stored strictly client-side in localStorage)
+const PROVIDER_DEFAULTS = {
+    default: { endpoint: '', model: '' },
+    cerebras: { endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b' },
+    openai: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+    openrouter: { endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'meta-llama/llama-3.3-70b-instruct:free' },
+    custom: { endpoint: '', model: '' }
+};
+
+function loadSettings() {
+    try {
+        const saved = safeStorage.getItem('reader_ocr_api_settings');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            appState.provider = parsed.provider || 'default';
+            appState.apiKey = parsed.apiKey || '';
+            appState.endpointUrl = parsed.endpointUrl || '';
+            appState.modelName = parsed.modelName || '';
+        }
+    } catch (e) {
+        console.warn("Could not load saved API settings:", e);
+    }
+    syncSettingsForm();
+    updateAPIStatusUI();
+}
+
+function syncSettingsForm() {
+    const providerEl = document.getElementById('settings-provider');
+    const keyEl = document.getElementById('settings-api-key');
+    const endpointEl = document.getElementById('settings-endpoint');
+    const modelEl = document.getElementById('settings-model');
+    if (!providerEl) return;
+
+    providerEl.value = appState.provider || 'default';
+    if (keyEl) keyEl.value = appState.apiKey || '';
+    if (endpointEl) endpointEl.value = appState.endpointUrl || '';
+    if (modelEl) modelEl.value = appState.modelName || '';
+    handleProviderChange(true);
+}
+
+function handleProviderChange(keepValues = false) {
+    const providerEl = document.getElementById('settings-provider');
+    const endpointGroup = document.getElementById('settings-endpoint-group');
+    const keyGroup = document.getElementById('settings-key-group');
+    const modelGroup = document.getElementById('settings-model-group');
+    const endpointEl = document.getElementById('settings-endpoint');
+    const modelEl = document.getElementById('settings-model');
+    if (!providerEl) return;
+
+    const provider = providerEl.value;
+    const isCustomKey = provider !== 'default';
+
+    if (keyGroup) keyGroup.classList.toggle('hidden', !isCustomKey);
+    if (modelGroup) modelGroup.classList.toggle('hidden', !isCustomKey);
+    if (endpointGroup) endpointGroup.classList.toggle('hidden', provider !== 'custom');
+
+    if (!keepValues && PROVIDER_DEFAULTS[provider]) {
+        if (endpointEl && provider !== 'custom') endpointEl.value = PROVIDER_DEFAULTS[provider].endpoint;
+        if (modelEl) modelEl.value = PROVIDER_DEFAULTS[provider].model;
+    }
+}
+
+function saveSettings() {
+    const provider = document.getElementById('settings-provider')?.value || 'default';
+    const apiKey = (document.getElementById('settings-api-key')?.value || '').trim();
+    const customEndpoint = (document.getElementById('settings-endpoint')?.value || '').trim();
+    const modelName = (document.getElementById('settings-model')?.value || '').trim();
+    const statusMsg = document.getElementById('settings-status-msg');
+
+    if (provider !== 'default' && !apiKey) {
+        if (statusMsg) {
+            statusMsg.textContent = 'Please enter an API key, or switch back to Default (Zero Config).';
+            statusMsg.className = 'text-[11px] font-semibold text-error text-center';
+        }
+        return;
+    }
+
+    const endpointUrl = provider === 'custom'
+        ? customEndpoint
+        : (PROVIDER_DEFAULTS[provider]?.endpoint || '');
+
+    if (provider === 'custom' && !endpointUrl) {
+        if (statusMsg) {
+            statusMsg.textContent = 'Please enter a valid API endpoint URL.';
+            statusMsg.className = 'text-[11px] font-semibold text-error text-center';
+        }
+        return;
+    }
+
+    appState.provider = provider;
+    appState.apiKey = provider === 'default' ? '' : apiKey;
+    appState.endpointUrl = endpointUrl;
+    appState.modelName = modelName || PROVIDER_DEFAULTS[provider]?.model || '';
+
+    safeStorage.setItem('reader_ocr_api_settings', JSON.stringify({
+        provider: appState.provider,
+        apiKey: appState.apiKey,
+        endpointUrl: appState.endpointUrl,
+        modelName: appState.modelName
+    }));
+
+    updateAPIStatusUI();
+    if (statusMsg) {
+        statusMsg.textContent = provider === 'default'
+            ? 'Switched to Zero-Config default mode.'
+            : 'API settings saved locally in your browser.';
+        statusMsg.className = 'text-[11px] font-semibold text-secondary text-center';
+    }
+    setTimeout(() => toggleSettingsModal(), 600);
+}
+
+function clearSettings() {
+    appState.provider = 'default';
+    appState.apiKey = '';
+    appState.endpointUrl = '';
+    appState.modelName = '';
+    safeStorage.removeItem('reader_ocr_api_settings');
+    syncSettingsForm();
+    updateAPIStatusUI();
+    const statusMsg = document.getElementById('settings-status-msg');
+    if (statusMsg) {
+        statusMsg.textContent = 'Custom API key cleared. Using Zero-Config default.';
+        statusMsg.className = 'text-[11px] font-semibold text-secondary text-center';
+    }
+}
+
+function toggleSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    if (!modal) return;
+    const willOpen = modal.classList.contains('hidden');
+    if (willOpen) {
+        syncSettingsForm();
+        const statusMsg = document.getElementById('settings-status-msg');
+        if (statusMsg) statusMsg.classList.add('hidden');
+    }
+    modal.classList.toggle('hidden');
+}
+
+function toggleApiKeyVisibility() {
+    const keyEl = document.getElementById('settings-api-key');
+    const eyeEl = document.getElementById('settings-key-eye');
+    if (!keyEl || !eyeEl) return;
+    if (keyEl.type === 'password') {
+        keyEl.type = 'text';
+        eyeEl.textContent = 'visibility_off';
+    } else {
+        keyEl.type = 'password';
+        eyeEl.textContent = 'visibility';
+    }
+}
+
 function syncOpenRouterModel() {}
 function fetchLiveOpenRouterFreeModels() {}
-function toggleSettingsModal() {}
-function updateAPIStatusUI() {}
+
+function updateAPIStatusUI() {
+    const pillText = document.getElementById('api-status-text');
+    if (!pillText) return;
+    if (appState.provider && appState.provider !== 'default' && appState.apiKey) {
+        pillText.textContent = 'Custom Key';
+    } else {
+        pillText.textContent = 'Breathing';
+    }
+}
+
+// Call user-configured custom OpenAI-compatible provider directly from the browser
+async function callCustomProviderAI(promptText, forceJson = false) {
+    if (!appState.provider || appState.provider === 'default' || !appState.apiKey) {
+        return null;
+    }
+    const endpoint = appState.endpointUrl || PROVIDER_DEFAULTS[appState.provider]?.endpoint;
+    const model = appState.modelName || PROVIDER_DEFAULTS[appState.provider]?.model;
+    if (!endpoint || !model) {
+        throw new Error('Custom API endpoint or model is missing.');
+    }
+
+    const body = {
+        model: model,
+        messages: [{ role: 'user', content: promptText }]
+    };
+    if (forceJson) {
+        body.response_format = { type: 'json_object' };
+    }
+
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${appState.apiKey}`
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Custom API (${appState.provider}) returned status ${response.status}: ${errText}`);
+    }
+
+    const resJson = await response.json();
+    const content = resJson?.choices?.[0]?.message?.content;
+    if (!content) {
+        throw new Error(`Invalid response structure from custom provider (${appState.provider}).`);
+    }
+    return content;
+}
 
 // Uploader setup
 function setupUploader() {
@@ -527,9 +726,22 @@ function cleanAndParseJSON(textResult) {
     return JSON.parse(cleanText);
 }
 
-// Universal API Router Client (First tries Puter AI keyless direct fetch, then falls back to Vercel Cerebras Proxy)
+// Universal API Router Client (BYOK Custom Key if configured, else Puter AI keyless direct fetch, else Vercel Cerebras Proxy)
 async function callGatewayAI(cvText) {
     const promptText = buildCognitivePrompt(cvText);
+
+    // 0. If user entered a custom API key in Settings, use it directly first
+    if (appState.provider && appState.provider !== 'default' && appState.apiKey) {
+        try {
+            console.log(`[Custom API: ${appState.provider}] Attempting direct extraction...`);
+            const customContent = await callCustomProviderAI(promptText, true);
+            if (customContent) {
+                return cleanAndParseJSON(customContent);
+            }
+        } catch (customErr) {
+            console.warn(`[Custom API: ${appState.provider}] Failed, falling back to zero-config chain.`, customErr);
+        }
+    }
 
     // 1. Try Primary: Puter AI keyless direct client-side fetch
     try {
@@ -1565,25 +1777,35 @@ Subject: [The Subject Line]
 
         try {
             let resultText = "";
-            try {
-                console.log("[Email AI] Querying Puter direct API...");
-                const response = await fetch("https://api.puter.com/puterai/openai/v1/chat/completions", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        model: "gpt-4o-mini",
-                        messages: [{ role: "user", content: prompt }]
-                    })
-                });
-                
-                if (response.ok) {
-                    const resJson = await response.json();
-                    if (resJson?.choices?.[0]?.message?.content) {
-                        resultText = resJson.choices[0].message.content;
-                    }
+            if (appState.provider && appState.provider !== 'default' && appState.apiKey) {
+                try {
+                    console.log(`[Email AI] Querying custom provider (${appState.provider})...`);
+                    resultText = (await callCustomProviderAI(prompt, false)) || "";
+                } catch (customErr) {
+                    console.warn(`[Email AI] Custom provider (${appState.provider}) failed, falling back...`, customErr);
                 }
-            } catch (puterErr) {
-                console.warn("[Email AI] Puter Direct failed, trying fallback...", puterErr);
+            }
+            if (!resultText) {
+                try {
+                    console.log("[Email AI] Querying Puter direct API...");
+                    const response = await fetch("https://api.puter.com/puterai/openai/v1/chat/completions", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: "gpt-4o-mini",
+                            messages: [{ role: "user", content: prompt }]
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const resJson = await response.json();
+                        if (resJson?.choices?.[0]?.message?.content) {
+                            resultText = resJson.choices[0].message.content;
+                        }
+                    }
+                } catch (puterErr) {
+                    console.warn("[Email AI] Puter Direct failed, trying fallback...", puterErr);
+                }
             }
             
             if (!resultText) {
